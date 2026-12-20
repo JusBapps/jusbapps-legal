@@ -1,0 +1,219 @@
+name: Little B public website checks
+on:
+  workflow_dispatch: {}
+  schedule:
+    - cron: '37 2 * * *'
+permissions: {}
+concurrency:
+  group: littleb-daily
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public pages and report exceptions
+        shell: bash
+        run: |
+          python3 -I -B - <<'PYTHON'
+          """Read-only public website review. Python 3.10+. Standard library only."""
+          import datetime as dt
+          import json
+          import sys
+          from html.parser import HTMLParser
+          from urllib import request, parse, error
+          from concurrent.futures import ThreadPoolExecutor
+
+          PROFILE = {"agent":"Little B","host":"jusbapps.com","paths":["/","/apps/","/apps/jusspend/","/apps/jusassets/","/apps/jusleads/","/about/","/support/"],"products":{"/apps/jusspend/":"com.jusbapps.jusspend","/apps/jusassets/":"com.jusbapps.jusassets","/apps/jusleads/":"com.jusbapps.jusleads"}}
+          BASE = 'https://' + PROFILE['host']
+          LIMIT = 2000000
+
+          class NoRedirect(request.HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+
+          def fetch(path):
+              if path not in PROFILE['paths']:
+                  raise ValueError('outside approved path list')
+              req = request.Request(BASE+path, headers={'User-Agent':'Mozilla/5.0 (compatible; WebsiteQualityReview/1.0)'})
+              with request.build_opener(NoRedirect()).open(req, timeout=10) as response:
+                  if response.status != 200 or response.geturl()!=BASE+path or response.headers.get_content_type()!='text/html':
+                      raise ValueError('unexpected response')
+                  raw = response.read(LIMIT+1)
+                  if len(raw)>LIMIT:
+                      raise ValueError('page too large')
+                  return raw.decode(response.headers.get_content_charset() or 'utf-8', errors='replace')
+
+          class Page(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.fields = {k:[] for k in ['title','h1','description','canonical','robots','links']}
+                  self.tag = None
+              def handle_starttag(self,tag,attrs):
+                  a = {k:v or '' for k,v in attrs}
+                  if tag=='br' and self.tag:
+                      self.handle_data(' ')
+                  if tag in ('title','h1'):
+                      self.tag = tag
+                      self.fields[tag].append('')
+                  name = a.get('name','').lower()
+                  if tag=='meta' and name in ('description','robots'):
+                      self.fields[name].append(a.get('content','').strip())
+                  if tag=='link' and 'canonical' in a.get('rel','').lower().split():
+                      self.fields['canonical'].append(a.get('href',''))
+                  if tag=='a' and a.get('href'):
+                      self.fields['links'].append(a['href'])
+              def handle_data(self,data):
+                  if self.tag:
+                      self.fields[self.tag][-1]+=data
+              def handle_endtag(self,tag):
+                  if self.tag==tag:
+                      self.tag=None
+
+          def check(path, html):
+              parser=Page()
+              parser.feed(html)
+              parser.close()
+              f=parser.fields
+              flags=[]
+              for field in ('title','h1','description','canonical'):
+                  if len(f[field])!=1 or not f[field][0].strip():
+                      flags.append('review_'+field)
+              url=BASE+path
+              if f['canonical'] and parse.urljoin(url,f['canonical'][0])!=url:
+                  flags.append('canonical_differs')
+              if any('noindex' in m.lower() for m in f['robots']):
+                  flags.append('noindex_meta')
+              links=[parse.urlsplit(parse.urljoin(url,v)) for v in f['links']]
+              if path in PROFILE.get('products',{}):
+                  ids=[parse.parse_qs(q.query).get('id',[]) for q in links
+                       if q.scheme=='https' and q.netloc=='play.google.com' and q.path=='/store/apps/details']
+                  if [PROFILE['products'][path]] not in ids:
+                      flags.append('missing_direct_play_link')
+              if path in PROFILE.get('contact_from',[]):
+                  if not any(q.scheme=='https' and q.netloc==PROFILE['host'] and q.path.rstrip('/')=='/contact' for q in links):
+                      flags.append('missing_contact_link')
+              def first(k):
+                  return ' '.join((f[k] or [''])[0].split())[:240]
+              terms=PROFILE.get('topics',{}).get(path,[])
+              if terms:
+                  for key in ('title','description'):
+                      if not any(term in first(key).casefold() for term in terms):
+                          flags.append('review_topic_'+key)
+              return dict(path=path,status=200,title=first('title'),description=first('description'),h1=first('h1'),flags=flags)
+
+          def review(path):
+              try:
+                  return check(path,fetch(path))
+              except Exception as exc:
+                  return dict(path=path,status=getattr(exc,'code',None),flags=['unverified_'+type(exc).__name__])
+
+          def report():
+              with ThreadPoolExecutor(max_workers=2) as pool:
+                  rows=list(pool.map(review,PROFILE['paths']))
+              for key in ('title','description'):
+                  vals=[r.get(key,'').casefold() for r in rows]
+                  for row,value in zip(rows,vals):
+                      if value and vals.count(value)>1:
+                          row['flags'].append('duplicate_'+key)
+              return dict(schema=1,host=PROFILE['host'],agent=PROFILE['agent'],
+                          observed=dt.datetime.now(dt.timezone.utc).isoformat(),
+                          pages=rows,mode='read_only')
+          """Offline report reader. No application imports, commands or network."""
+          import datetime as dt
+          import json
+          import sys
+          from pathlib import Path
+          SITES = {"jusbapps.com": ["Little B", ["/", "/apps/", "/apps/jusspend/", "/apps/jusassets/", "/apps/jusleads/", "/about/", "/support/"]]}
+          FLAGS={'review_h1','review_title','review_description','review_canonical',
+                 'review_topic_title','review_topic_description','canonical_differs','noindex_meta',
+                 'duplicate_title','duplicate_description','missing_contact_link','missing_direct_play_link'}
+
+          def brief(host,data,now):
+              agent,paths=SITES[host]
+              if type(data["schema"]) is not int or (data['host'],data['agent'],data['schema'],data['mode'])!=(host,agent,1,'read_only'):
+                  raise ValueError('wrong source')
+              age=now-dt.datetime.fromisoformat(data['observed'])
+              if not dt.timedelta(0)<=age<dt.timedelta(hours=24):
+                  raise ValueError('refresh observation')
+              rows=data['pages']
+              if [r['path'] for r in rows]!=paths:
+                  raise ValueError('unexpected coverage')
+              issues={}
+              incomplete=False
+              for row in rows:
+                  flags=row['flags']
+                  if not isinstance(flags,list) or any(f not in FLAGS for f in flags) or type(row['status']) is not int or row['status']!=200 or any(not isinstance(row.get(k),str) for k in ('title','description','h1')):
+                      flags=['unverified']
+                      incomplete=True
+                  if flags:
+                      issues[row['path']]=flags
+              return dict(agent=agent,host=host,observed=data['observed'],
+                          coverage='partial' if incomplete else 'complete',
+                          pages=len(rows),review=issues,publication_allowed=False,
+                          business_outcome='unverified')
+
+          from urllib.robotparser import RobotFileParser
+          import hashlib
+          import io
+          import contextlib
+          from email.utils import parsedate_to_datetime
+
+          PEERS = {"www.spendee.com": ["budget", "expense", "receipt", "tracker"], "www.sortly.com": ["inventory", "asset", "tracking"], "www.lessannoyingcrm.com": ["leads", "contact", "small business", "crm"]}
+          BOT = 'WebsiteQualityReview'
+          def public_text(host,path):
+              if host not in PEERS or path not in ('/','/robots.txt'):
+                  raise ValueError('scope')
+              req=request.Request('https://'+host+path,headers={'User-Agent':BOT+'/1.0'})
+              with request.build_opener(NoRedirect()).open(req,timeout=8) as res:
+                  if res.status!=200 or res.headers.get_content_type() != ('text/plain' if path=='/robots.txt' else 'text/html'):
+                      raise ValueError('type')
+                  data=res.read(LIMIT+1)
+                  if len(data)>LIMIT: raise ValueError('size')
+                  return data.decode('utf8',errors='replace')
+
+          def benchmark(host):
+              try:
+                  rp=RobotFileParser()
+                  try:
+                      rp.parse(public_text(host,'/robots.txt').splitlines())
+                  except error.HTTPError as exc:
+                      if exc.code!=404: raise
+                      rp.parse([])
+                  if not rp.can_fetch(BOT,'https://'+host+'/') or rp.crawl_delay(BOT) or rp.request_rate(BOT):
+                      return {'host':host,'state':'skipped'}
+                  parser=Page()
+                  parser.feed(public_text(host,'/'))
+                  fields=parser.fields
+                  summary=' '.join(' '.join(fields[k]) for k in ('title','h1','description')).casefold()
+                  cleaned=' '.join(summary.split())
+                  if not cleaned: raise ValueError('empty')
+                  return dict(host=host,state='observed',signature=hashlib.sha256(cleaned.encode()).hexdigest(),
+                              topics=[w for w in PEERS[host] if w in cleaned])
+              except Exception:
+                  return {'host':host,'state':'unverified'}
+
+          def monitor():
+              data=report()
+              now=dt.datetime.fromisoformat(data['observed'])
+              summary=brief(PROFILE['host'],data,now)
+              peers=[benchmark(h) for h in PEERS] if now.weekday() in (0,3,6) else []
+              # Output only allowlisted codes and topics. No raw HTML or page instructions.
+              summary['benchmarks']=peers
+              print(json.dumps(summary,ensure_ascii=True))
+              import os
+              out=os.environ.get('GITHUB_STEP_SUMMARY')
+              if out:
+                  with open(out,'a',encoding='utf8') as f:
+                      f.write('## '+PROFILE['agent']+' | '+summary['observed']+'\n')
+                      f.write('Coverage '+summary['coverage']+' | '+str(summary['pages'])+' targets\n\n')
+                      for path,codes in summary['review'].items():
+                          f.write('- '+path+' '+', '.join(codes)+'\n')
+                      for p in peers:
+                          f.write('- '+p['host']+' '+p['state']+' '+', '.join(p.get('topics',[]))+' '+p.get('signature','')[:12]+'\n')
+              if summary['coverage']!='complete':return 2
+              if summary['review'] or any(p['state']=='unverified' for p in peers):return 1
+              return 0
+          if __name__=='__main__':
+              sys.exit(monitor())
+          PYTHON
