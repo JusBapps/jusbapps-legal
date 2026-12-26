@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Little B the bee">
+<g fill="#d7c5ff" stroke="#312965" stroke-width="3"><ellipse cx="25" cy="59" rx="22" ry="14" transform="rotate(24 25 59)"/><ellipse cx="95" cy="59" rx="22" ry="14" transform="rotate(-24 95 59)"/></g>
+<g fill="none" stroke="#312965" stroke-width="3.5" stroke-linecap="round"><path d="M49 22Q46 9 36 9"/><path d="M71 22Q74 9 84 9"/></g>
+<circle cx="35" cy="9" r="4.5" fill="#312965"/><circle cx="85" cy="9" r="4.5" fill="#312965"/>
+<path d="M60 117l-6-10h12z" fill="#312965"/>
+<clipPath id="b"><ellipse cx="60" cy="83" rx="27" ry="27"/></clipPath>
+<ellipse cx="60" cy="83" rx="27" ry="27" fill="#ffc83d"/>
+<g clip-path="url(#b)" fill="#312965"><rect x="30" y="77" width="60" height="9"/><rect x="30" y="94" width="60" height="9"/></g>
+<ellipse cx="60" cy="83" rx="27" ry="27" fill="none" stroke="#312965" stroke-width="3"/>
+<circle cx="60" cy="42" r="27" fill="#ffd45e" stroke="#312965" stroke-width="3"/>
+<ellipse cx="50" cy="41" rx="4.6" ry="6" fill="#1c1740"/><ellipse cx="70" cy="41" rx="4.6" ry="6" fill="#1c1740"/>
+<circle cx="51.6" cy="38.6" r="1.7" fill="#fff"/><circle cx="71.6" cy="38.6" r="1.7" fill="#fff"/>
+<circle cx="41" cy="50" r="4" fill="#ff9d7a" opacity=".7"/><circle cx="79" cy="50" r="4" fill="#ff9d7a" opacity=".7"/>
+<path d="M52 51Q60 59 68 51" fill="none" stroke="#1c1740" stroke-width="3" stroke-linecap="round"/>
+</svg>
