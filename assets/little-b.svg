@@ -1,15 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Little B the bee">
-<g fill="#d7c5ff" stroke="#312965" stroke-width="3"><ellipse cx="25" cy="59" rx="22" ry="14" transform="rotate(24 25 59)"/><ellipse cx="95" cy="59" rx="22" ry="14" transform="rotate(-24 95 59)"/></g>
-<g fill="none" stroke="#312965" stroke-width="3.5" stroke-linecap="round"><path d="M49 22Q46 9 36 9"/><path d="M71 22Q74 9 84 9"/></g>
-<circle cx="35" cy="9" r="4.5" fill="#312965"/><circle cx="85" cy="9" r="4.5" fill="#312965"/>
-<path d="M60 117l-6-10h12z" fill="#312965"/>
-<clipPath id="b"><ellipse cx="60" cy="83" rx="27" ry="27"/></clipPath>
-<ellipse cx="60" cy="83" rx="27" ry="27" fill="#ffc83d"/>
-<g clip-path="url(#b)" fill="#312965"><rect x="30" y="77" width="60" height="9"/><rect x="30" y="94" width="60" height="9"/></g>
-<ellipse cx="60" cy="83" rx="27" ry="27" fill="none" stroke="#312965" stroke-width="3"/>
-<circle cx="60" cy="42" r="27" fill="#ffd45e" stroke="#312965" stroke-width="3"/>
-<ellipse cx="50" cy="41" rx="4.6" ry="6" fill="#1c1740"/><ellipse cx="70" cy="41" rx="4.6" ry="6" fill="#1c1740"/>
-<circle cx="51.6" cy="38.6" r="1.7" fill="#fff"/><circle cx="71.6" cy="38.6" r="1.7" fill="#fff"/>
-<circle cx="41" cy="50" r="4" fill="#ff9d7a" opacity=".7"/><circle cx="79" cy="50" r="4" fill="#ff9d7a" opacity=".7"/>
-<path d="M52 51Q60 59 68 51" fill="none" stroke="#1c1740" stroke-width="3" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="24 2 272 242" role="img" aria-label="Little B, an animated bee with a pale blue face" id="avatar" >
+<style>#float{animation:h 4s ease-in-out infinite}#eyes{transform-origin:160px 121px;animation:b 5.2s infinite}@keyframes h{50%{transform:translateY(-3%)}}@keyframes b{0%,45%,49%,100%{transform:scaleY(1)}47%{transform:scaleY(.06)}}@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><defs>
+<linearGradient id="shell" x2=".25" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#eaf5ff"/><stop offset="1" stop-color="#8eaccb"/></linearGradient>
+<linearGradient id="gold" x2=".2" y2="1"><stop stop-color="#fff193"/><stop offset=".48" stop-color="#ffca39"/><stop offset="1" stop-color="#e78717"/></linearGradient>
+<radialGradient id="glass" cx=".46" cy=".36" r=".73"><stop stop-color="#dcf5ff"/><stop offset=".67" stop-color="#b5e4ff"/><stop offset="1" stop-color="#85c8f3"/></radialGradient>
+</defs>
+<ellipse cx="160" cy="234" rx="71" ry="7" fill="#0003"/>
+<g id="float">
+<g fill="#cef6ff" stroke="#fff" stroke-width="3" opacity=".85"><ellipse cx="68" cy="164" rx="32" ry="48" transform="rotate(-42 68 164)"/><ellipse cx="252" cy="164" rx="32" ry="48" transform="rotate(42 252 164)"/></g><ellipse cx="160" cy="189" rx="56" ry="41" fill="url(#gold)"/><path d="M106 186Q160 212 214 186L211 203Q160 228 109 203" fill="#32265a"/>
+<g id="head">
+<rect x="65" y="46" width="190" height="138" rx="68" fill="url(#shell)"/>
+<rect x="77" y="73" width="166" height="101" rx="49" fill="url(#glass)" stroke="#67a5d6" stroke-width="3"/>
+<path d="M93 106Q105 80 144 83" fill="none" stroke="#fff" stroke-opacity=".26" stroke-linecap="round" stroke-width="5"/>
+<path d="M132 61Q128 25 103 22M188 61Q192 25 217 22" stroke="#e1dbff" stroke-width="9" fill="none"/><g fill="url(#gold)"><circle cx="103" cy="22" r="12"/><circle cx="217" cy="22" r="12"/><circle cx="160" cy="62" r="19"/></g><text x="160" y="71" text-anchor="middle" fill="#352560" font-weight="900" font-size="25" font-family="system-ui,sans-serif">B</text>
+<g id="eyes" fill="#132d56"><ellipse cx="121" cy="121" rx="10.5" ry="14.5"/><circle cx="118" cy="116" r="3.5" fill="white"/><circle cx="125" cy="126" r="1.7" fill="#83dcff"/><ellipse cx="199" cy="121" rx="10.5" ry="14.5"/><circle cx="196" cy="116" r="3.5" fill="white"/><circle cx="203" cy="126" r="1.7" fill="#83dcff"/></g>
+<g fill="#78bde9"><ellipse cx="102" cy="140" rx="9" ry="4"/><ellipse cx="218" cy="140" rx="9" ry="4"/></g>
+<path id="lips" d="M146 144Q160 158 174 144" stroke="#19325c" fill="none" stroke-width="5" stroke-linecap="round"/>
+<ellipse id="openMouth" cx="160" cy="149" rx="12" ry="9" fill="#142c55" opacity="0"/>
+</g></g></svg>
