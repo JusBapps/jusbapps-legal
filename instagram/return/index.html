@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yeYss8w7VWTy/Ee/FOtLNAJ0kHHCIR7Ywg0hSwYiY5Y='; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Instagram connection | JusB Apps</title>
+<style>
+body{margin:0;background:#10243c;color:#152942;font:1rem/1.55 system-ui;min-height:100vh;display:grid;place-items:center}
+main{background:#fffdf7;border-top:6px solid #00877a;border-radius:16px;padding:clamp(1.4rem,5vw,3.2rem);width:min(78vw,29rem)}
+strong{letter-spacing:.09em;font-size:.8rem;color:#04695f}h1{font-size:clamp(1.55rem,5vw,2rem);line-height:1.2}small{display:block;border-top:1px solid #c3d5d6;padding-top:1rem;color:#405265}
+</style>
+</head>
+<body>
+<main>
+<strong>JUSB APPS &nbsp; / &nbsp; CITADEL</strong>
+<h1>Instagram connection</h1>
+<p role="status" id="status">This page only works during a sign-in started in Citadel. Return there to begin.</p>
+<small>Never share this page address or a sign-in code. This page cannot publish posts.</small>
+</main>
+<script>
+(() => {
+  'use strict';
+  const origin = 'http://localhost:3000';
+  const message = document.getElementById('status');
+  const url = new URL(location.href);
+  history.replaceState(null, '', location.pathname);
+  if (url.origin !== 'https://jusbapps.com' || url.pathname !== '/instagram/return/' ||
+      window !== window.top || !window.opener || window.opener.closed ||
+      (url.hash && url.hash !== '#_')) return;
+  const query = url.searchParams;
+  if (query.has('error')) {
+    message.textContent = 'Sign-in did not finish. Close this tab and return to Citadel.';
+    return;
+  }
+  if ([...query].length !== 2 || !query.has('state') || !query.has('code')) return;
+  let state = query.get('state'), code = query.get('code');
+  if (!/^[A-Za-z0-9_-]{32,256}$/.test(state) || !/^[!-~]{8,4096}$/.test(code)) return;
+  url.search = '';
+  const parentWindow = window.opener;
+  function finish(text) {
+    window.removeEventListener('message', receive);
+    clearTimeout(timeout);
+    state = code = '';
+    message.textContent = text;
+  }
+  function receive(event) {
+    if (event.origin !== origin || event.source !== parentWindow ||
+        event.data?.type !== 'citadel.instagram.request' || event.data.state !== state) return;
+    const reply = {type: 'citadel.instagram.return', code, state};
+    finish('Return to Citadel to check whether the account connected. You can close this tab.');
+    parentWindow.postMessage(reply, origin);
+  }
+  message.textContent = 'Waiting for the Citadel window that started this sign-in.';
+  const timeout = setTimeout(() => finish('The sign-in window expired. Close this tab and start again in Citadel.'), 60000);
+  window.addEventListener('message', receive);
+  parentWindow.postMessage({type: 'citadel.instagram.ready'}, origin);
+})();
+</script>
+</body>
+</html>
